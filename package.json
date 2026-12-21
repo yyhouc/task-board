@@ -1,7 +1,7 @@
 {
   "name": "task-board-skill",
   "version": "2.0.0",
-  "description": "远程任务看板 skill：服务端（Node + SQLite + Dockerfile）+ 轻量 HTTP 客户端 CLI，支持项目令牌隔离、任务列表倒序、测试通过归档、AGENT.md 工作流注入，不依赖任何编辑器。",
+  "description": "Remote task board skill for AI coding agents: self-hosted Node + SQLite server with real-time SSE web board and editor-agnostic CLI, featuring per-project token isolation and idempotent AGENT.md workflow injection.",
   "type": "module",
   "bin": {
     "task-board": "bin/task-board.mjs"
@@ -10,7 +10,8 @@
     "bin",
     "skills",
     "server",
-    "README.md"
+    "README.md",
+    "README.zh-CN.md"
   ],
   "engines": {
     "node": ">=18"

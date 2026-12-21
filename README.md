@@ -1,14 +1,16 @@
 # task-board-skill
 
-远程任务看板技能包：**服务端**（Node + SQLite + SSE 实时推送 + Dockerfile）+ **轻量 HTTP 客户端 CLI** + **SKILL.md / AGENT.md 注入模板**。产品域名标记：`www.yyhouc.com`。
+English | [简体中文](README.zh-CN.md)
 
-- 客户端不启动任何本地常驻服务、不在项目内生成 `tasks.json` / `task-board.html` / 编辑器专属目录；项目内安装 Skill 时连接配置直接保存在 Skill 目录的 `config.json`（自动 `.gitignore`），无需单独的 `.task-board` 文件夹。
-- Web 看板通过 SSE（`/api/events`）实时推送任务变更，多端/CLI 操作自动同步，无需手动刷新；界面支持中英双语切换。
-- 服务端部署一次即可长期使用，数据存服务端 SQLite；每个项目一个独立令牌，服务端按令牌隔离项目数据。
-- 任务列表倒序展示；`verified`（测试通过）列的任务可归档/恢复。
-- 不依赖任何编辑器；通过 `npx task-board inject` 可把工作流规则幂等注入项目 `AGENT.md` / `AGENTS.md`。
+A remote task board skill kit: **server** (Node + SQLite + real-time SSE push + Dockerfile) + **lightweight HTTP client CLI** + **SKILL.md / AGENT.md injection template**. Product domain mark: `www.yyhouc.com`.
 
-## 一、部署服务端（Docker）
+- The client starts no local long-running service and creates no `tasks.json`, `task-board.html`, or editor-specific directories inside your project. When the Skill is installed inside a project, connection settings live in `config.json` inside the Skill directory (auto-added to `.gitignore`) — no separate `.task-board` folder is needed.
+- The web board pushes task changes in real time over SSE (`/api/events`); changes made by other clients or the CLI are synced automatically without manual refresh; the UI supports English / Chinese switching.
+- Deploy the server once and use it long-term; data is stored in server-side SQLite. Each project has its own token, and the server isolates project data by token.
+- Task lists are shown in reverse order; tasks in the `verified` (tests passed) column can be archived / restored.
+- Editor-agnostic: run `npx task-board inject` to idempotently inject workflow rules into your project's `AGENT.md` / `AGENTS.md`.
+
+## 1. Deploy the server (Docker)
 
 ```bash
 cd server
@@ -18,147 +20,152 @@ docker run -d --name task-board \
   -p 19999:19999 \
   -v task-board-data:/data \
   -e ADMIN_USERNAME=admin \
+  -e ADMIN_PASSWORD=<your-strong-password> \
   task-board-server
 ```
 
-- 浏览器打开 `http://<服务器地址>:19999`：管理员使用账号密码登录（默认账号 `admin`；密码通过环境变量 `ADMIN_PASSWORD` 设置，未设置时首次启动随机生成并写入 `/data/admin-password.txt`，同时打印在 `docker logs task-board` 中），可查看全部项目与全部令牌、创建/删除项目、生成/吊销/删除令牌并进入任意项目看板；普通用户切换到「项目令牌」输入项目令牌进入对应项目看板。
-- Web 看板支持新增任务、流转、反馈、归档/恢复，直接写服务端 SQLite；各任务列独立滚动；通过 SSE（`/api/events`）实时推送，其他客户端/CLI 的变更自动同步到页面，无需手动刷新；界面支持中英双语切换。
-- 不设置 `ADMIN_TOKEN` 时，首次启动会自动生成管理员令牌并写入 `/data/admin-token.txt`，同时打印在 `docker logs task-board` 中（仅用于 CLI / 兼容旧接口，Web 端使用账号密码登录）。
-- 服务端提供纯 Skill 安装指引：浏览器打开 `http://<服务器地址>:19999/install`（登录页与看板顶部均有「安装客户端」入口），可选择常用 IDE 编辑器或自定义 Skills 路径，按当前选择生成命令；可下载 `task-board-skill.zip`（解压得到纯 `task-board/` Skill 目录，不依赖 npm / 不产生 `node_modules`），页面与令牌弹窗均支持中英双语。
-- 可选环境变量 `PUBLIC_URL`（如 `https://www.yyhouc.com`）：设置后安装命令与下载链接使用对外域名而非请求 Host。
-- 数据目录 `/data` 已挂载卷，包含 `hub.db`（项目/令牌元数据）与 `projects/<项目标识>/tasks.db`（各项目独立数据库）。
+- Open `http://<server-host>:19999` in a browser: administrators log in with username and password (default username `admin`; set the password via the `ADMIN_PASSWORD` environment variable). If `ADMIN_PASSWORD` is not set, a random password is generated on first start, written to `/data/admin-password.txt` (mode `600`), and printed once in `docker logs task-board`. Administrators can see all projects and all tokens, create / delete projects, generate / revoke / delete tokens, and open any project board. Regular users switch to the "Project Token" tab and enter a project token to open the corresponding board.
+- The web board supports adding tasks, moving tasks, leaving feedback, and archiving / restoring, writing directly to server-side SQLite; each column scrolls independently; changes from other clients / CLI sync to the page in real time via SSE (`/api/events`) without manual refresh; the UI supports English / Chinese switching.
+- If `ADMIN_TOKEN` is not set, an admin token is generated on first start, written to `/data/admin-token.txt`, and printed once in `docker logs task-board` (for CLI / legacy endpoints only; the web UI uses username + password login).
+- The server provides a pure Skill installation guide at `http://<server-host>:19999/install` (also reachable from the "Install Client" entry on the login page and board header): pick a common IDE or a custom Skills path and the page generates commands for the current selection; `task-board-skill.zip` can be downloaded there (unzipping yields a pure `task-board/` Skill directory with no npm dependency and no `node_modules`). The page and token modal are both bilingual.
+- Optional environment variable `PUBLIC_URL` (e.g. `https://www.yyhouc.com`): when set, installation commands and download links use this public URL instead of the request Host.
+- The `/data` volume holds `hub.db` (project / token metadata) and `projects/<project-key>/tasks.db` (one database per project).
 
-### Web 管理后台
+### Web admin console
 
-- 登录后进入「管理后台」，可查看**全部项目**及**全部令牌**（含已吊销令牌），支持新建项目、删除项目（连同项目全部令牌与任务数据一并清除）、为任意项目生成读写/只读令牌、吊销令牌、删除令牌（删除后令牌记录永久移除且立即失效）。
-- 新生成令牌的明文只显示一次，弹窗中同时给出对应服务地址的客户端安装与 `config` 命令；`AGENT.md` 注入为可选勾选项，默认关闭。
-- 点击项目「查看看板」或顶部项目下拉框可切换进入任意项目看板。
+- After logging in you enter the "Admin Console", where you can view **all projects** and **all tokens** (including revoked ones). You can create projects, delete projects (removes all of the project's tokens and task data), generate read-write / read-only tokens for any project, revoke tokens, and delete tokens (the token record is permanently removed and the token becomes invalid immediately).
+- A newly generated token's plaintext is shown only once; the modal also provides the client installation and `config` commands for the current server address. Injecting into `AGENT.md` is an optional checkbox, off by default.
+- Click "View Board" on a project or use the project dropdown at the top to switch to any project board.
 
-### 创建项目并生成令牌
+### Create a project and generate a token
 
 ```bash
-# 创建项目并生成读写令牌（令牌明文只显示一次，请立即保存）
-docker exec task-board node admin.mjs create-project "合同项目" --key contract
+# Create a project and generate a read-write token (plaintext is shown only once — save it now)
+docker exec task-board node admin.mjs create-project "Contract Project" --key contract
 
-# 只读令牌 / 追加令牌
+# Read-only token / additional token
 docker exec task-board node admin.mjs create-token contract --label readonly --role readonly
 
-# 查看项目 / 令牌 / 吊销
+# List projects / tokens, revoke or delete
 docker exec task-board node admin.mjs list-projects
 docker exec task-board node admin.mjs list-tokens contract
-docker exec task-board node admin.mjs revoke-token <令牌ID>
-docker exec task-board node admin.mjs delete-token <令牌ID>
-docker exec task-board node admin.mjs delete-project <项目标识>
+docker exec task-board node admin.mjs revoke-token <token-id>
+docker exec task-board node admin.mjs delete-token <token-id>
+docker exec task-board node admin.mjs delete-project <project-key>
 ```
 
-每个令牌绑定一个项目，客户端只能读写该令牌所属项目数据；项目间存储物理隔离。
+Each token is bound to one project; a client can only read and write data of the project its token belongs to; projects are physically isolated in storage.
 
-## 二、安装客户端 Skill（任意 IDE Skills 目录）
+## 2. Install the client Skill (any IDE skills directory)
 
-推荐方式：部署服务端后访问 `http://<服务器地址>:19999/install`，下载 `task-board-skill.zip` 并解压到任意 IDE 的 skills 目录：
+Recommended: deploy the server first, then open `http://<server-host>:19999/install` and download `task-board-skill.zip`, or fetch it directly:
 
 ```bash
-curl -fsSL http://<服务器地址>:19999/download/task-board-skill.zip -o task-board-skill.zip
+curl -fsSL http://<server-host>:19999/download/task-board-skill.zip -o task-board-skill.zip
 mkdir -p .codebuddy/skills && unzip -o task-board-skill.zip -d .codebuddy/skills
 ```
 
-解压后得到纯 Skill 目录 `.codebuddy/skills/task-board/`，仅包含 `SKILL.md`、`scripts/cli.mjs`、`templates/task-board-rule.md`、`references/data-model.md`，客户端脚本只依赖 Node.js >= 18，不需要 `npm install`，也不会把服务端源码装进项目。按 IDE 约定可替换为 `.claude/skills/`、`.cursor/skills/`、`.windsurf/skills/`、`.github/skills/`、`.agents/skills/`、`~/.codebuddy/skills/` 等目录（安装指南与令牌弹窗可选择常用 IDE 或输入自定义路径）；也可直接复制仓库中的 `skills/task-board/` 目录。
+Unzipping produces a pure Skill directory `.codebuddy/skills/task-board/` containing only `SKILL.md`, `scripts/cli.mjs`, `templates/task-board-rule.md`, and `references/data-model.md`. The client script only requires Node.js >= 18, needs no `npm install`, and never installs server source into your project. Following your IDE's convention, replace `.codebuddy/skills/` with `.claude/skills/`, `.cursor/skills/`, `.windsurf/skills/`, `.github/skills/`, `.agents/skills/`, `~/.codebuddy/skills/`, etc. (the installation guide and token modal let you pick a common IDE or type a custom path). You can also copy the `skills/task-board/` directory from this repository directly.
 
-> 注意：不要用 `npm install -D task-board-skill` 作为 IDE Skill 安装方式；该 npm 包是完整仓库包（含服务端 `server/`、`bin/` 等），会整包落入 `node_modules`。如确实需要 `npx task-board` 命令行，可另行全局安装或使用完整 tgz（`/download/task-board-skill.tgz`）。
+> Note: do not use `npm install -D task-board-skill` as the IDE Skill installation method. That npm package is the full repository package (including `server/`, `bin/`, etc.) and would drop the whole thing into `node_modules`. If you need the `npx task-board` CLI, install it globally or use the full tgz package (`/download/task-board-skill.tgz`).
 
-### 配置服务地址与令牌
+### Configure server URL and token
 
-方式一：环境变量（推荐，适配 CI / Agent 运行环境）
+Option 1: environment variables (recommended, works well in CI / agent environments)
 
 ```bash
-export TASK_BOARD_URL=http://<服务器地址>:19999
+export TASK_BOARD_URL=http://<server-host>:19999
 export TASK_BOARD_TOKEN=tb_xxx
 ```
 
-方式二：项目级配置（项目内安装 Skill 时默认写入 `.codebuddy/skills/task-board/config.json`，权限 `600`，并自动生成同目录 `.gitignore` 防止令牌被提交；若 Skill 安装在项目外，则写入项目 `.task-board/config.json`）
+Option 2: project-level config. When the Skill is installed inside a project, it is written to `.codebuddy/skills/task-board/config.json` with mode `600`, and a `.gitignore` is created in the same directory so the token cannot be committed. If the Skill is installed outside the project, it is written to `.task-board/config.json` in the project.
 
 ```bash
-node .codebuddy/skills/task-board/scripts/cli.mjs config --url http://<服务器地址>:19999 --token tb_xxx
-node .codebuddy/skills/task-board/scripts/cli.mjs config          # 查看当前生效配置
-node .codebuddy/skills/task-board/scripts/cli.mjs config --clear  # 清除当前项目配置
-# 可选：写入用户级全局默认配置（~/.task-board/config.json）
-node .codebuddy/skills/task-board/scripts/cli.mjs config --url http://<服务器地址>:19999 --token tb_xxx --global
+node .codebuddy/skills/task-board/scripts/cli.mjs config --url http://<server-host>:19999 --token tb_xxx
+node .codebuddy/skills/task-board/scripts/cli.mjs config          # show effective config
+node .codebuddy/skills/task-board/scripts/cli.mjs config --clear  # clear current project config
+# Optional: write user-level global default (~/.task-board/config.json)
+node .codebuddy/skills/task-board/scripts/cli.mjs config --url http://<server-host>:19999 --token tb_xxx --global
 ```
 
-配置优先级：命令行参数 > 环境变量 > 项目配置 > 用户级全局默认。令牌保存在项目配置文件（已自动 `.gitignore`）或环境变量中，**不要提交到仓库或写入 `AGENT.md`**。
+Config precedence: command-line flags > environment variables > project config > user-level global default. Tokens are stored in the project config file (auto-ignored by git) or environment variables — **never commit them or write them into `AGENT.md`**.
 
-> `config` 只配置服务地址与令牌，不会修改 `AGENT.md`。服务端令牌弹窗与 `/install` 页面生成的安装命令默认只执行 `config`；只有勾选「同时向项目 AGENT.md 注入工作流规则」后才会追加 `inject` 命令，避免所有 AI 对话都自动创建任务。
+> `config` only sets the server URL and token; it never modifies `AGENT.md`. Installation commands generated by the token modal and the `/install` page only run `config` by default; the `inject` command is appended only when "also inject workflow rules into project AGENT.md" is checked, so you don't force every AI conversation to create tasks automatically.
 
-### 注入 AGENT.md
+### Inject into AGENT.md
 
 ```bash
-# 仅注入工作流规则（幂等，替换 <!-- task-board:start --> 标记块）
+# Inject workflow rules only (idempotent; replaces the <!-- task-board:start --> marker block)
 node .codebuddy/skills/task-board/scripts/cli.mjs inject --file AGENT.md
 
-# 配置服务并注入（注入的命令会自动指向当前 Skill 内的 scripts/cli.mjs）
-node .codebuddy/skills/task-board/scripts/cli.mjs init --url http://<服务器地址>:19999 --token tb_xxx
+# Configure the server and inject (injected commands point to scripts/cli.mjs inside this Skill)
+node .codebuddy/skills/task-board/scripts/cli.mjs init --url http://<server-host>:19999 --token tb_xxx
 ```
 
-## 三、任务操作命令
+## 3. Task commands
 
 ```bash
-npx task-board add --title "新增登录接口" --source "用户口述" --accept "接口返回 200"
-npx task-board move T-001 doing --owner "主 Agent"
-npx task-board move T-001 done --owner "主 Agent"
-npx task-board move T-001 verified --owner "主 Agent"
+npx task-board add --title "Add login API" --source "User request" --accept "API returns 200"
+npx task-board move T-001 doing --owner "Main Agent"
+npx task-board move T-001 done --owner "Main Agent"
+npx task-board move T-001 verified --owner "Main Agent"
 
-npx task-board update T-001 --status "进行中" --field "改动文件=@changes.md"
-npx task-board block T-001 --title "需求规格" --body-file spec.md
+npx task-board update T-001 --status "In progress" --field "Changed files=@changes.md"
+npx task-board block T-001 --title "Requirement spec" --body-file spec.md
 
-npx task-board subtask add T-001 --title "新增接口" --status "待开发" --info "摘要" --detail-file detail.md
-npx task-board subtask update T-001-1 --status "已完成" --info "验证信息"
+npx task-board subtask add T-001 --title "Add endpoint" --status "To do" --info "summary" --detail-file detail.md
+npx task-board subtask update T-001-1 --status "Done" --info "verification notes"
 npx task-board subtask remove T-001-1
 
-npx task-board feedback T-001 --result bug --note "点击提交无响应" --by "人工"
-npx task-board feedback T-001-1 --result reject --note "子任务不通过" --by "人工"
+npx task-board feedback T-001 --result bug --note "Submit button does nothing" --by "human"
+npx task-board feedback T-001-1 --result reject --note "Subtask rejected" --by "human"
 
-npx task-board archive T-001          # 仅测试通过（verified）列可归档
-npx task-board archive --verified     # 归档全部测试通过任务
-npx task-board unarchive T-001        # 恢复归档
+npx task-board archive T-001          # only tasks in the verified column can be archived
+npx task-board archive --verified     # archive all verified tasks
+npx task-board unarchive T-001        # restore an archived task
 
-npx task-board list                   # 倒序展示未归档任务
-npx task-board list --archived        # 倒序展示已归档任务
+npx task-board list                   # show non-archived tasks in reverse order
+npx task-board list --archived        # show archived tasks in reverse order
 npx task-board list --all --json
 npx task-board show T-001
 ```
 
-旧版 `tasks.json` 数据可迁移到当前项目（令牌对应的项目）：
+Legacy `tasks.json` data can be migrated into the current project (the project bound to your token):
 
 ```bash
 npx task-board import --input tasks.json
 ```
 
-`--project <目录>` 可为指定项目目录读写配置；任务编号仅在项目内唯一。
+`--project <dir>` reads and writes config for the specified project directory; task IDs are unique only within a project.
 
-## 四、打包与发布
+## 4. Package and publish
 
 ```bash
-cd Skills/task-board
-npm pack          # 生成 task-board-skill-2.0.0.tgz
-npm publish       # 发布到 npm（需先配置 registry 与登录）
+npm pack          # produces task-board-skill-2.0.0.tgz
+npm publish       # publish to npm (configure registry and log in first)
 ```
 
-## 五、目录结构
+## 5. Repository layout
 
 ```text
-Skills/task-board/
-├─ bin/task-board.mjs          # npx task-board 入口
+.
+├─ bin/task-board.mjs          # `npx task-board` entry point
 ├─ skills/task-board/
-│  ├─ SKILL.md                 # Skill 定义（不挑编辑器）
-│  ├─ scripts/cli.mjs          # HTTP 客户端 CLI
-│  ├─ templates/task-board-rule.md  # AGENT.md 注入模板
-│  └─ references/data-model.md # 服务端 API 与数据模型
+│  ├─ SKILL.md                 # Skill definition (editor-agnostic)
+│  ├─ scripts/cli.mjs          # HTTP client CLI
+│  ├─ templates/task-board-rule.md  # AGENT.md injection template
+│  └─ references/data-model.md # Server API and data model
 └─ server/
-   ├─ Dockerfile               # 服务端镜像（直接 docker build）
-   ├─ index.mjs                # HTTP 服务 + Web 看板 + 管理后台 + API
-   ├─ admin.mjs                # 项目/令牌管理 CLI
-   ├─ store.mjs                # SQLite（node:sqlite）存储层
-   ├─ operations.mjs           # 任务业务逻辑
-   ├─ board-data.mjs           # Markdown 渲染与看板数据
-   └─ assets/                  # Web 前端（board.* 看板/管理后台，install.* 安装指南，task-board-skill.zip 纯 Skill 包，task-board-skill.tgz 完整客户端包）
+   ├─ Dockerfile               # Server image (plain docker build)
+   ├─ index.mjs                # HTTP server + web board + admin console + API
+   ├─ admin.mjs                # Project / token management CLI
+   ├─ store.mjs                # SQLite (node:sqlite) storage layer
+   ├─ operations.mjs           # Task business logic
+   ├─ board-data.mjs           # Markdown rendering and board data
+   └─ assets/                  # Web frontend (board.* board/admin, install.* install guide,
+                               # task-board-skill.zip pure Skill bundle, task-board-skill.tgz full client package)
 ```
+
+## License
+
+[MIT](LICENSE)
