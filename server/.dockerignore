@@ -1,0 +1,8 @@
+data
+node_modules
+._*
+*.db
+*.db-shm
+*.db-wal
+admin-token.txt
+.DS_Store

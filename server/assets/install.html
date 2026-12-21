@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="安装任务看板 Skill · www.yyhouc.com">
+<title>安装任务看板 Skill · www.yyhouc.com</title>
+<link rel="stylesheet" href="/assets/install.css">
+</head>
+<body>
+<header class="install-top">
+  <div class="install-brand">
+    <div class="logo" aria-hidden="true">✓</div>
+    <div>
+      <h1 data-i18n="install.title">安装任务看板 Skill</h1>
+      <p><span data-i18n="install.subtitle">纯 Skill 目录，解压到任意 IDE 的 skills 目录即可使用</span> · <span class="brand-domain">www.yyhouc.com</span></p>
+    </div>
+  </div>
+  <div class="install-top-actions">
+    <button type="button" class="ghost-btn lang-toggle" data-lang-toggle>EN</button>
+    <a class="ghost-btn" href="/" data-i18n="install.back">返回看板</a>
+  </div>
+</header>
+<main class="install-main">
+  <section class="install-card install-note">
+    <h2 data-i18n="install.whyTitle">为什么不是 npm install？</h2>
+    <p data-i18n-html="install.whyHtml"></p>
+  </section>
+
+  <section class="install-card">
+    <h2><span class="step">1</span><span data-i18n="install.step1">下载并放入 IDE 的 Skills 目录</span></h2>
+    <div class="install-download">
+      <a id="download-link" class="primary-btn" href="/download/task-board-skill.zip" data-i18n="install.downloadBtn">下载 task-board-skill.zip</a>
+      <span id="download-state" class="install-muted"></span>
+    </div>
+    <div class="install-target-row">
+      <label class="install-field">
+        <span data-i18n="install.ideLabel">常用 IDE 编辑器</span>
+        <select id="skill-target-select"></select>
+      </label>
+      <label class="install-field">
+        <span data-i18n="install.pathLabel">Skills 安装目录（支持自定义路径）</span>
+        <input id="skill-target-path" type="text" value=".codebuddy/skills" data-i18n-placeholder="install.pathPlaceholder" placeholder="例如 .codebuddy/skills 或 ~/.claude/skills">
+      </label>
+    </div>
+    <p class="install-muted" data-i18n="install.pathHint">路径相对项目根目录；也可填写绝对路径或 ~/ 开头的用户级目录。选择预设编辑器会自动填入推荐目录，也可直接编辑为自定义路径。</p>
+    <p data-i18n-html="install.step1Lead"></p>
+    <pre><code id="cmd-zip">curl -fsSL &lt;服务地址&gt;/download/task-board-skill.zip -o task-board-skill.zip &amp;&amp; mkdir -p .codebuddy/skills &amp;&amp; unzip -o task-board-skill.zip -d .codebuddy/skills</code></pre>
+    <button type="button" class="mini-btn" data-copy-target="cmd-zip" data-i18n="install.copy">复制</button>
+    <p data-i18n-html="install.structureLead"></p>
+    <pre><code>task-board/
+├─ SKILL.md
+├─ scripts/cli.mjs
+├─ templates/task-board-rule.md
+└─ references/data-model.md</code></pre>
+    <p data-i18n="install.commonDirsLead">常见 IDE 的 Skills 目录（项目级或用户级均可，选择上面的编辑器可自动填入可直接使用的命令）：</p>
+    <ul class="install-dirs" data-i18n-html="install.commonDirsHtml"></ul>
+    <p data-i18n-html="install.manualLead"></p>
+  </section>
+
+  <section class="install-card">
+    <h2><span class="step">2</span><span data-i18n="install.step2">配置服务地址与令牌</span></h2>
+    <p><span data-i18n="install.originLead">当前服务地址：</span><code id="origin-text">-</code><span data-i18n-html="install.tokenLeadHtml"></span></p>
+    <p data-i18n-html="install.pathExampleNote"></p>
+    <p data-i18n-html="install.projectConfigBody"></p>
+    <pre><code id="cmd-config">node .codebuddy/skills/task-board/scripts/cli.mjs config --url &lt;服务地址&gt; --token tb_xxx</code></pre>
+    <button type="button" class="mini-btn" data-copy-target="cmd-config" data-i18n="install.copy">复制</button>
+    <p data-i18n-html="install.envBodyHtml"></p>
+    <pre><code id="cmd-env">export TASK_BOARD_URL=&lt;服务地址&gt;
+export TASK_BOARD_TOKEN=tb_xxx</code></pre>
+    <button type="button" class="mini-btn" data-copy-target="cmd-env" data-i18n="install.copy">复制</button>
+    <p data-i18n-html="install.configNoteHtml"></p>
+  </section>
+
+  <section class="install-card">
+    <h2><span class="step">3</span><span data-i18n="install.step3">验证连接（AGENT.md 注入可选）</span></h2>
+    <label class="option-check">
+      <input id="inject-agent-toggle" type="checkbox">
+      <span data-i18n="install.injectOption">同时向项目 AGENT.md 注入工作流规则（可选，默认关闭）</span>
+    </label>
+    <p class="install-muted" data-i18n="install.injectHint">默认只写入连接配置，不修改 AGENT.md，避免所有 AI 对话都自动创建任务；需要时再勾选或在项目内手动运行 inject。</p>
+    <div id="inject-command-wrap" hidden>
+      <pre><code id="cmd-inject">node .codebuddy/skills/task-board/scripts/cli.mjs inject</code></pre>
+      <button type="button" class="mini-btn" data-copy-target="cmd-inject" data-i18n="install.copy">复制</button>
+    </div>
+    <p data-i18n="install.verifyLead">验证连接并录入第一条任务：</p>
+    <pre><code id="cmd-verify">node .codebuddy/skills/task-board/scripts/cli.mjs list
+node .codebuddy/skills/task-board/scripts/cli.mjs add --title "示例任务" --source "用户口述" --accept "接口返回 200"</code></pre>
+    <button type="button" class="mini-btn" data-copy-target="cmd-verify" data-i18n="install.copy">复制</button>
+  </section>
+
+  <section class="install-card">
+    <h2><span class="step">4</span><span data-i18n="install.step4">常用命令速查</span></h2>
+    <p data-i18n="install.aliasLead">如觉得命令较长，可在当前终端设置别名：</p>
+    <pre><code id="cmd-alias">alias tb='node .codebuddy/skills/task-board/scripts/cli.mjs'</code></pre>
+    <button type="button" class="mini-btn" data-copy-target="cmd-alias" data-i18n="install.copy">复制</button>
+    <p data-i18n-html="install.aliasNoteHtml"></p>
+    <pre><code id="cmd-usage">tb list
+tb add --title "新增登录接口" --source "用户口述" --accept "接口返回 200"
+tb move T-001 doing --owner "主 Agent"
+tb move T-001 verified --owner "主 Agent"
+tb update T-001 --field "改动文件=@changes.md"
+tb feedback T-001 --result bug --note "点击提交无响应" --by "人工"
+tb archive T-001
+tb show T-001</code></pre>
+  </section>
+</main>
+<footer class="install-footer">
+  <span data-i18n="install.footerSync">数据存储于服务端 SQLite · 支持 SSE 实时推送 · 支持中英双语</span>
+  <span class="foot-sep">·</span>
+  <span>© www.yyhouc.com</span>
+</footer>
+<script src="/assets/install.js"></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="任务看板 · www.yyhouc.com">
+<title>任务看板 · www.yyhouc.com</title>
+<link rel="stylesheet" href="/assets/board.css">
+</head>
+<body>
+<div id="login-screen" class="login-screen" hidden>
+  <div class="login-card">
+    <div class="login-head">
+      <div>
+        <h1 data-i18n="app.title">任务看板</h1>
+        <div class="brand-domain">www.yyhouc.com</div>
+      </div>
+      <button type="button" class="ghost-btn lang-toggle" data-lang-toggle>EN</button>
+    </div>
+    <div class="login-tabs" role="tablist">
+      <button type="button" class="login-tab active" data-login-tab="admin" data-i18n="login.adminTab">管理员登录</button>
+      <button type="button" class="login-tab" data-login-tab="project" data-i18n="login.projectTab">项目令牌</button>
+    </div>
+    <form id="admin-login-form" class="login-form">
+      <p class="login-desc" data-i18n="login.adminDesc">管理员账号可查看全部项目与全部令牌，并进入任意项目看板。</p>
+      <input id="login-username" name="username" type="text" autocomplete="username" placeholder="管理员账号" data-i18n-placeholder="login.usernamePlaceholder" value="admin" aria-label="管理员账号" data-i18n-aria-label="login.usernamePlaceholder">
+      <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="管理员密码" data-i18n-placeholder="login.passwordPlaceholder" aria-label="管理员密码" data-i18n-aria-label="login.passwordPlaceholder">
+      <div id="admin-login-error" class="login-error"></div>
+      <button type="submit" class="primary-btn" data-i18n="login.adminSubmit">登录管理后台</button>
+    </form>
+    <form id="token-login-form" class="login-form" hidden>
+      <p class="login-desc" data-i18n="login.tokenDesc">输入项目令牌即可进入对应项目看板（令牌由管理员创建项目时生成，只保存在当前浏览器本地）。</p>
+      <input id="login-token" name="token" type="password" autocomplete="off" placeholder="tb_xxxxxxxx" data-i18n-placeholder="login.tokenPlaceholder" aria-label="项目令牌" data-i18n-aria-label="login.tokenPlaceholder">
+      <div id="login-error" class="login-error"></div>
+      <button type="submit" class="primary-btn" data-i18n="login.tokenSubmit">进入看板</button>
+    </form>
+    <div class="login-help">
+      <a href="/install" target="_blank" rel="noopener" data-i18n="login.help">安装客户端 / 接入指南 →</a>
+    </div>
+  </div>
+</div>
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">✓</div>
+      <div>
+        <div class="brand-title">
+          <h1 data-i18n="app.title">任务看板</h1>
+          <span class="brand-domain">www.yyhouc.com</span>
+        </div>
+        <p class="sub"><span id="scope-label" data-i18n="brand.scopeProject">项目</span> <span id="project-name"></span> <span id="updated-wrap">· <span data-i18n="brand.updatedAt">更新于</span> <span id="generated-at"></span></span></p>
+      </div>
+    </div>
+    <div class="actions">
+      <select id="project-select" class="project-select" aria-label="切换项目" data-i18n-aria-label="topbar.switchProject" hidden></select>
+      <button type="button" id="add-task" class="primary-btn board-only" data-i18n="topbar.addTask">＋ 新增任务</button>
+      <button type="button" id="toggle-archived" class="ghost-btn board-only"><span data-i18n="topbar.archived">已归档</span> <span id="archived-count">0</span></button>
+      <button type="button" id="expand-all" class="ghost-btn board-only" data-i18n="topbar.expandAll">全部展开</button>
+      <button type="button" id="collapse-all" class="ghost-btn board-only" data-i18n="topbar.collapseAll">全部收起</button>
+      <button type="button" id="admin-console-btn" class="ghost-btn" data-i18n="topbar.adminConsole" hidden>管理后台</button>
+      <a class="ghost-btn btn-link" href="/install" target="_blank" rel="noopener" data-i18n="topbar.install">安装客户端</a>
+      <button type="button" class="ghost-btn lang-toggle" data-lang-toggle>EN</button>
+      <button type="button" id="logout-btn" class="ghost-btn logout-btn" data-i18n="topbar.logout">退出登录</button>
+    </div>
+  </header>
+  <main id="board" class="board"></main>
+  <section id="admin-view" class="admin-view" hidden>
+    <div class="admin-head">
+      <div>
+        <h2 data-i18n="admin.title">管理后台</h2>
+        <p data-i18n="admin.subtitle">管理员可查看全部项目与全部令牌，并进入任意项目看板。</p>
+      </div>
+      <div class="admin-head-actions">
+        <button type="button" id="admin-view-board-btn" class="ghost-btn" data-i18n="admin.enterBoard">进入项目看板</button>
+        <button type="button" id="new-project-btn" class="primary-btn" data-i18n="admin.newProject">＋ 新建项目</button>
+        <button type="button" id="new-token-btn" class="primary-btn" data-i18n="admin.newToken">＋ 生成令牌</button>
+      </div>
+    </div>
+    <section class="admin-panel">
+      <div class="admin-panel-head">
+        <h3 data-i18n="admin.projectsTitle">全部项目</h3>
+        <span id="admin-project-count" class="admin-count"></span>
+      </div>
+      <div id="admin-projects" class="admin-table-wrap"></div>
+    </section>
+    <section class="admin-panel">
+      <div class="admin-panel-head">
+        <h3 data-i18n="admin.tokensTitle">全部令牌</h3>
+        <span id="admin-token-count" class="admin-count"></span>
+      </div>
+      <div id="admin-tokens" class="admin-table-wrap"></div>
+    </section>
+  </section>
+  <footer class="page-foot">
+    <span data-i18n="footer.sync">数据存储于服务端 SQLite · 页面与 CLI 实时同步（SSE 推送）· 任务按倒序展示，测试通过后可归档</span>
+    <span id="live-wrap"><span class="foot-sep">·</span><span id="live-status" class="live-status" data-i18n="live.connecting">正在连接实时推送…</span></span>
+    <span class="foot-sep">·</span>
+    <span class="brand-copy">© www.yyhouc.com</span>
+  </footer>
+</div>
+<div id="task-modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-head">
+      <h2 id="task-modal-title" data-i18n="taskModal.title">新增任务</h2>
+      <button type="button" class="ghost-btn" id="task-modal-close" data-i18n="common.close">关闭</button>
+    </div>
+    <form id="task-form" class="task-form">
+      <label><span data-i18n="taskModal.titleLabel">任务标题</span> <span class="req">*</span>
+        <input name="title" required placeholder="一句话描述需求" data-i18n-placeholder="taskModal.titlePlaceholder">
+      </label>
+      <label><span data-i18n="taskModal.sourceLabel">需求来源</span>
+        <input name="source" placeholder="用户口述 / 截图 / 工单" data-i18n-placeholder="taskModal.sourcePlaceholder">
+      </label>
+      <label><span data-i18n="taskModal.acceptLabel">验收标准</span>
+        <textarea name="accept" rows="2" placeholder="可判定的验收条件" data-i18n-placeholder="taskModal.acceptPlaceholder"></textarea>
+      </label>
+      <div class="form-row">
+        <label><span data-i18n="taskModal.ownerLabel">负责人</span>
+          <input name="owner" placeholder="选填" data-i18n-placeholder="taskModal.ownerPlaceholder">
+        </label>
+        <label><span data-i18n="taskModal.columnLabel">初始列</span>
+          <select name="column">
+            <option value="todo" data-i18n="column.todo">未完成</option>
+            <option value="doing" data-i18n="column.doing">进行中</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ghost-btn" id="task-form-cancel" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="primary-btn" data-i18n="common.save">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="project-modal" class="modal" hidden>
+  <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+    <div class="modal-head">
+      <h2 id="project-modal-title" data-i18n="projectModal.title">新建项目</h2>
+      <button type="button" class="ghost-btn" id="project-modal-close" data-i18n="common.close">关闭</button>
+    </div>
+    <form id="project-form" class="task-form">
+      <label><span data-i18n="projectModal.nameLabel">项目名称</span> <span class="req">*</span>
+        <input name="name" required placeholder="例如：合同项目" data-i18n-placeholder="projectModal.namePlaceholder">
+      </label>
+      <label><span data-i18n="projectModal.keyLabel">项目标识（可选）</span>
+        <input name="key" placeholder="小写字母、数字、- 或 _，留空自动生成" data-i18n-placeholder="projectModal.keyPlaceholder">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="ghost-btn" id="project-form-cancel" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="primary-btn" data-i18n="projectModal.submit">创建项目</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="token-modal" class="modal" hidden>
+  <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="token-modal-title">
+    <div class="modal-head">
+      <h2 id="token-modal-title" data-i18n="tokenModal.title">生成令牌</h2>
+      <button type="button" class="ghost-btn" id="token-modal-close" data-i18n="common.close">关闭</button>
+    </div>
+    <form id="token-form" class="task-form">
+      <label><span data-i18n="tokenModal.projectLabel">所属项目</span>
+        <select name="project" required></select>
+      </label>
+      <label><span data-i18n="tokenModal.labelLabel">备注</span>
+        <input name="label" placeholder="例如：前端联调 / CI" data-i18n-placeholder="tokenModal.labelPlaceholder">
+      </label>
+      <label><span data-i18n="tokenModal.roleLabel">权限</span>
+        <select name="role">
+          <option value="write" data-i18n="role.writeOption">读写（write）</option>
+          <option value="readonly" data-i18n="role.readonlyOption">只读（readonly）</option>
+        </select>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="ghost-btn" id="token-form-cancel" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="primary-btn" data-i18n="tokenModal.submit">生成令牌</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="token-result-modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="token-result-title">
+    <div class="modal-head">
+      <h2 id="token-result-title" data-i18n="tokenResult.title">令牌已生成</h2>
+      <button type="button" class="ghost-btn" id="token-result-close" data-i18n="common.close">关闭</button>
+    </div>
+    <div id="token-result-content"></div>
+    <div class="modal-actions">
+      <button type="button" class="primary-btn" id="token-result-done" data-i18n="tokenResult.done">我已保存</button>
+    </div>
+  </div>
+</div>
+<script src="/assets/board.js"></script>
+</body>
+</html>

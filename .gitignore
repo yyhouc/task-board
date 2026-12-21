@@ -1,0 +1,16 @@
+node_modules/
+server/data/
+data/
+*.db
+*.db-shm
+*.db-wal
+admin-token.txt
+admin-password.txt
+.DS_Store
+.env
+.env.*
+skills/task-board/config.json
+.task-board/
+*.log
+/task-board-skill-*.tgz
+/task-board-skill-*.zip
